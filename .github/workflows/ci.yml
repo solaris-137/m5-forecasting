@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile sources
+        run: |
+          python -m py_compile deploy.py m5_forecasting/*.py azure/score.py api/app.py src/train.py src/predict.py monitoring/dashboard.py
+
+      - name: Run tests
+        run: |
+          python -m unittest discover -s tests -v
+
+      - name: Smoke workflow
+        run: |
+          if [ -f data/sales_train_evaluation.csv ] && [ -f data/calendar.csv ] && [ -f data/sell_prices.csv ] && [ -f data/sample_submission.csv ]; then
+            python src/train.py --config configs/smoke_test.yaml --data_path ./data --output_model ./models/ci_smoke.pkl
+            python src/predict.py --model ./models/ci_smoke.pkl --horizon 2 --output ./predictions_smoke_ci.csv
+          else
+            echo "Skipping smoke workflow because the M5 CSVs are not present in this checkout."
+          fi

@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.git/
+.idea/
+.DS_Store
+data/
+models/
+logs/
+tests/
+{src,configs,api,azure,monitoring,scripts,data,models,logs}/

@@ -1,0 +1,9 @@
+$schema: https://azuremlschemas.azureedge.net/latest/environment.schema.json
+
+name: m5-forecasting-env
+version: "2"
+description: "Python environment for the M5 forecasting service"
+
+build:
+  dockerfile_path: Dockerfile
+  context: ..

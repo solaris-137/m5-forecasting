@@ -1,0 +1,67 @@
+project:
+  name: m5-demand-forecasting
+  version: "2.0.0"
+  forecast_horizon: 28
+
+data:
+  path: ./data
+  train_file: sales_train_evaluation.csv
+  calendar_file: calendar.csv
+  prices_file: sell_prices.csv
+  submission_file: sample_submission.csv
+  # 263 = 200 + 63 matches notebook d_cols[-(200+63):]
+  lookback_item: 263
+
+model:
+  output_dir: ./models
+  artifact_name: lgbm_m5.pkl
+  enable_group_models: true
+  # Notebook raw-item model trains three seeds and reuses them recursively.
+  ensemble_size: 3
+  # lgbm_base is used only by the item-level recursive model.
+  # Group-level models use PARAMS_GROUP hardcoded in training.py (Optuna-tuned).
+  lgbm_base:
+    objective: poisson
+    metric: rmse
+    boosting_type: gbdt
+    random_state: 2020
+    force_row_wise: true
+    learning_rate: 0.075
+    sub_row: 0.75
+    bagging_freq: 1
+    lambda_l2: 0.1
+    num_iterations: 2500
+
+monitoring:
+  enabled: true
+  metrics_file: ./logs/metrics.jsonl
+  dashboard_port: 8050
+  # WRMSSE: competition winners score ~0.5-0.6; alert at 0.75
+  alert_wrmsse_threshold: 0.75
+  alert_smape_threshold: 25.0
+  alert_mae_threshold: 5.0
+
+azure:
+  subscription_id: ""
+  resource_group: ""
+  workspace_name: ""
+  data_asset_name: m5-data
+  compute_cluster: cpu-cluster
+  # Central India student subscriptions often have only 6 DSv2 cores, so keep the default quota-safe.
+  compute_vm_size: Standard_DS3_v2
+  compute_min_nodes: 0
+  compute_max_nodes: 1
+  training_environment_name: m5-forecasting-train-env
+  inference_environment_name: m5-forecasting-inference-env
+  experiment_name: m5-demand-forecast
+  model_name: m5-lgbm-model
+  endpoint_name: m5-forecast-endpoint
+  deployment_name: m5-deployment
+  # Keep the portable default under the same small DSv2 family quota.
+  endpoint_instance_type: Standard_DS2_v2
+  endpoint_instance_count: 1
+
+api:
+  host: 0.0.0.0
+  port: 8000
+  cors_origins: []

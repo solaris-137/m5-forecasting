@@ -1,0 +1,26 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+type: command
+display_name: m5-demand-forecast-training
+description: "Train and package the production M5 forecasting artifact"
+experiment_name: m5-demand-forecast
+compute: azureml:cpu-cluster
+environment: azureml:m5-forecasting-env@latest
+
+inputs:
+  data_path:
+    type: uri_folder
+    path: azureml:m5-data:1
+
+outputs:
+  model_output:
+    type: uri_folder
+    mode: rw_mount
+
+command: >-
+  python src/train.py
+  --data_path ${{inputs.data_path}}
+  --output_model ${{outputs.model_output}}/lgbm_m5.pkl
+  --config configs/config.yaml
+
+code: ..
